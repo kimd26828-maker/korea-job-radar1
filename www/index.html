@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Korea Job Radar</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f6f7f9;--card:#fff;--tx:#14181f;--mu:#667085;--br:#e2e5ea;--ac:#2563eb;--ok:#16a34a;--bad:#dc2626;--sea:#cfe3f3;--land:#f3eddc;--line:#b9a98a;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1218;--card:#181c25;--tx:#eef0f4;--mu:#98a2b3;--br:#2a303c;--ac:#6b9bff;--sea:#16263a;--land:#243042;--line:#3b4a60;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1218;--card:#181c25;--tx:#eef0f4;--mu:#98a2b3;--br:#2a303c;--ac:#6b9bff;--sea:#16263a;--land:#243042;--line:#3b4a60;color-scheme:dark}
+html,body{margin:0}
+body{background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Noto Sans KR",sans-serif;padding:12px;max-width:760px;margin:0 auto}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+h1{font-size:20px;margin:4px 0}
+button,select,input{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--br);border-radius:12px;padding:10px 12px;min-height:44px}
+button{cursor:pointer}
+button.p{background:var(--ac);color:#fff;border-color:var(--ac)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.row>*{flex:1 1 140px;min-width:0}
+#q{width:100%}
+.card{background:var(--card);border:1px solid var(--br);border-radius:16px;padding:12px;margin:8px 0}
+.card h3{margin:0 0 4px;font-size:17px}
+.mu{color:var(--mu);font-size:14px}
+.tag{display:inline-block;background:var(--bg);border:1px solid var(--br);border-radius:99px;padding:2px 10px;font-size:13px;margin:2px 4px 2px 0}
+.pay{font-weight:700;color:var(--ok)}
+#map{background:var(--sea);border:1px solid var(--br);border-radius:16px;width:100%;height:auto;display:block}
+.pin{cursor:pointer}
+dialog{width:min(560px,94vw);border:1px solid var(--br);border-radius:18px;background:var(--card);color:var(--tx);padding:16px}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+.warn{background:#fef3c7;color:#78350f;border-radius:12px;padding:8px 12px;font-size:13px;margin:8px 0}
+.orig{white-space:pre-wrap;background:var(--bg);border-radius:12px;padding:10px;margin:8px 0}
+.tabs{display:flex;gap:6px;margin:10px 0}.tabs button{flex:1}
+.tabs button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+header{background:linear-gradient(135deg,#2563eb,#7c3aed);color:#fff;border-radius:18px;padding:10px 14px;margin-bottom:10px}
+header h1{margin:0;font-size:21px}
+.card{box-shadow:0 2px 10px rgba(0,0,0,.07)}
+.card:active{transform:scale(.99)}
+.pay{display:inline-block;background:rgba(22,163,74,.12);padding:2px 10px;border-radius:99px;margin:2px 0}
+.tag{background:transparent}
+button.p{background:linear-gradient(135deg,#2563eb,#7c3aed);border:0}
+#map{box-shadow:0 2px 10px rgba(0,0,0,.08)}
+</style>
+</head>
+<body>
+<header>
+<h1>📡 Korea Job Radar</h1>
+<div><button id="lang">RU/KO</button> <button id="theme">🌓</button></div>
+</header>
+<input id="q" type="search" placeholder="курьер, 알바, фабрика, English teacher…">
+<div class="row">
+<select id="reg"></select>
+<select id="typ"><option value="">Тип занятости</option><option>Полная</option><option>Подработка</option><option>Ночная смена</option><option>Разовая</option><option>Удалённая</option></select>
+<select id="lng"><option value="">Язык</option><option value="ru">🇷🇺 Русский</option><option value="ko">🇰🇷 Корейский</option><option value="en">🇬🇧 English</option></select>
+<select id="vis"><option value="">Виза: любая</option><option>F-4</option><option>E-7</option><option>E-9</option><option>D-2</option><option>D-10</option></select>
+<select id="dat"><option value="">Дата: любая</option><option value="1">Сегодня</option><option value="3">3 дня</option><option value="7">Неделя</option><option value="30">Месяц</option></select>
+<select id="rad"><option value="">Радиус: весь регион</option><option value="10">10 км</option><option value="30">30 км</option><option value="100">100 км</option></select>
+<input id="min" type="number" inputmode="numeric" placeholder="Мин. 원/час">
+<input id="max" type="number" inputmode="numeric" placeholder="Макс. 원/час">
+</div>
+<div class="row"><button id="geo" class="p">📍 Центр: Хвасон</button><button id="add">➕ Вставить объявление</button><button id="onlysaved">⭐ Сохранённые</button></div>
+<div class="warn">⚠️ Проверяйте работодателя и визовые требования (F-4 разрешает большинство работ, но уточняйте). Не переводите деньги за «оформление».</div>
+<div style="position:relative"><svg id="map" viewBox="0 0 300 360" role="img" aria-label="Карта Южной Кореи" style="touch-action:none"></svg><div style="position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px"><button id="zi" aria-label="Приблизить">＋</button><button id="zo" aria-label="Отдалить">−</button><button id="zr" aria-label="Центр/вся Корея">⌖</button></div></div><div class="mu">Схема: двигайте пальцем, масштаб — щипком или кнопками. Карта с улицами (Kakao) подключается в версии с сервером.</div>
+<div id="count" class="mu" style="margin:8px 0"></div>
+<div id="list"></div>
+<dialog id="dlg"></dialog>
+<dialog id="dlg2"><h3 style="margin:0 0 8px">Вставить объявление</h3><div class="mu">Скопируйте текст из Telegram, Kakao или с сайта. Телефоны будут скрыты.</div><textarea id="ptxt" rows="7" style="width:100%;margin:8px 0;font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--br);border-radius:12px;padding:10px"></textarea><div class="row"><button id="pok" class="p">Добавить</button><button id="pcl">Отмена</button></div></dialog>
+<script>
+const REG={Хвасон:[37.199,126.831],Сеул:[37.566,126.978],Сувон:[37.263,127.029],Инчхон:[37.456,126.705],Кёнгидо:[37.275,127.009],Пусан:[35.18,129.075],Тэгу:[35.871,128.601],Тэджон:[36.35,127.385],Кванджу:[35.16,126.85],Ульсан:[35.54,129.311],Чеджу:[33.5,126.53]};
+const D=(n)=>new Date(Date.now()-n*864e5).toISOString().slice(0,10);
+const JOBS=[
+{id:1,t:"Курьер Coupang (Gangnam)",c:"Coupang Flex",r:"Сеул",d:"Gangnam-gu",tp:"Подработка",pay:18000,u:"час",l:"ko",v:["F-4","F-5","F-6"],src:"Корейский сайт",age:1,lat:37.497,lng:127.027,o:"강남구 배달 기사 모집\n시급 18,000원, 주 4일, 오토바이 필수\nF-4 비자 가능. 숙소 없음. 연락: 010-****-1234",ru:"Набор курьеров, р-н Каннам\nПочасовая оплата 18 000 вон, 4 дня в неделю, нужен мотоцикл\nВиза F-4 подходит. Жилья нет."},
+{id:2,t:"Фабрика, упаковка (Ансан)",c:"Ansan Pack",r:"Кёнгидо",d:"Ansan",tp:"Полная",pay:2600000,u:"месяц",l:"ru",v:["F-4","E-9"],src:"Русский Telegram",age:2,lat:37.322,lng:126.831,o:"Нужны работники на упаковку. 2 600 000 вон/мес, жильё и питание, график 8-17. Виза F-4/E-9.",ru:"Нужны работники на упаковку. 2 600 000 вон/мес, жильё и питание, график 8-17. Виза F-4/E-9.",house:1},
+{id:3,t:"Официант в ресторан (Итэвон)",c:"Itaewon Grill",r:"Сеул",d:"Yongsan-gu",tp:"Подработка",pay:12000,u:"час",l:"ko",v:["F-4","D-2"],src:"Корейский сайт",age:5,lat:37.534,lng:126.994,o:"이태원 레스토랑 서빙 알바\n시급 12,000원, 식사 제공, 주말 우대\n영어/러시아어 가능자 우대",ru:"Подработка официантом, Итэвон\n12 000 вон/час, питание, приоритет на выходные\nЗнание английского/русского — плюс",meal:1},
+{id:4,t:"Переводчик RU-KO (удалённо)",c:"Trade Co.",r:"Сеул",d:"Remote",tp:"Удалённая",pay:25000,u:"час",l:"en",v:["F-4","D-10"],src:"Добавлено пользователем",age:8,lat:37.55,lng:126.92,o:"Looking for freelance RU-KO translator. 25,000 KRW/hr. F-4 or F-5 only.",ru:"Ищем фрилансера-переводчика RU-KO. 25 000 вон/час. Только F-4 или F-5."},
+{id:5,t:"Стройка, разнорабочий (Пусан)",c:"Busan Build",r:"Пусан",d:"Haeundae",tp:"Разовая",pay:150000,u:"день",l:"ko",v:["F-4","E-9"],src:"Корейский сайт",age:1,lat:35.163,lng:129.164,o:"해운대 현장 일용직\n일당 150,000원, 안전화 지참\n교통비 지원",ru:"Поденная работа на объекте, Хэундэ\n150 000 вон/день, своя защитная обувь\nТранспорт компенсируется",bus:1},
+{id:6,t:"English teacher (Daegu)",c:"Bright Hagwon",r:"Тэгу",d:"Suseong-gu",tp:"Полная",pay:2400000,u:"месяц",l:"en",v:["E-2","F-4"],src:"Корейский сайт",age:12,lat:35.858,lng:128.63,o:"Full-time English teacher. 2.4M KRW/month, housing allowance, F-4 accepted.",ru:"Преподаватель английского, полный день. 2,4 млн вон/мес, жилищная доплата, F-4 принимается.",house:1},
+{id:7,t:"Склад, ночная смена (Инчхон)",c:"IC Logistics",r:"Инчхон",d:"Seo-gu",tp:"Ночная смена",pay:13500,u:"час",l:"ru",v:["F-4","E-9"],src:"Русский Telegram",age:3,lat:37.545,lng:126.676,o:"Склад, ночь 22:00-07:00, 13 500 вон/час, транспорт от метро, страховка.",ru:"Склад, ночь 22:00-07:00, 13 500 вон/час, транспорт от метро, страховка.",bus:1},
+{id:8,t:"Бариста (Чеджу)",c:"Jeju Cafe",r:"Чеджу",d:"Jeju-si",tp:"Подработка",pay:11000,u:"час",l:"ko",v:["F-4","D-2","D-10"],src:"Корейский Telegram",age:20,lat:33.499,lng:126.531,o:"제주 카페 바리스타 알바\n시급 11,000원, 숙소 제공 가능",ru:"Бариста в кафе, Чеджу\n11 000 вон/час, возможно жильё",house:1}
+];
+const mk=(id,t,c,d,tp,pay,u,l,src,age,lat,lng,o,x)=>({id,t,c,r:"Хвасон",d,tp,pay,u,l,v:["F-4"],src,age,lat,lng,o,ru:o,demo:1,...x});
+JOBS.push(
+mk(9,"Завод, сборка (Намян)","Namyang Parts","Namyang-eup","Полная",2700000,"месяц","ru","Русский Telegram",0,37.208,126.82,"Сборка автокомпонентов, 2 700 000 вон/мес, смены день/ночь, жильё рядом.",{house:1}),
+mk(10,"Склад, комплектация (Хянгнам)","HN Logistics","Hyangnam-eup","Подработка",13000,"час","ko","Корейский сайт",1,37.13,126.92,"향남 물류센터 상하차 알바 시급 13,000원, 교통편 제공",{bus:1}),
+mk(11,"Курьер, доставка еды (Бондам)","Baemin Riders","Bongdam-eup","Подработка",20000,"час","ko","Корейский сайт",0,37.22,126.95,"봉담 배달 라이더 모집 시급 20,000원 오토바이 지참"),
+mk(12,"Фабрика, упаковка (Мадо)","Mado Foods","Mado-myeon","Полная",2500000,"месяц","ru","Русский Telegram",2,37.21,126.76,"Упаковка продуктов, 2 500 000 вон/мес, питание, график 8-17.",{meal:1}),
+mk(13,"Грузчик, разовая (Хвасон)","Quick Move","Songsan-myeon","Разовая",140000,"день","ru","Русский Telegram",1,37.22,126.69,"Разовая подработка грузчиком, 140 000 вон/день, оплата в тот же день."),
+mk(14,"Кухня, помощник повара (Донтан)","Dongtan Kitchen","Dongtan","Подработка",12500,"час","ko","Корейский сайт",3,37.2,127.1,"동탄 식당 주방보조 시급 12,500원 식사 제공",{meal:1}),
+mk(15,"Завод, ночная смена (Хянгнам)","HN Electronics","Hyangnam-eup","Ночная смена",15000,"час","ko","Корейский Telegram",2,37.15,126.9,"향남 공단 야간 근무 시급 15,000원 기숙사 가능",{house:1}),
+mk(16,"Стройка, разнорабочий (Паltan)","Hwaseong Build","Paltan-myeon","Разовая",160000,"день","ko","Корейский сайт",1,37.14,126.85,"팔탄 현장 일용직 일당 160,000원 점심 제공",{meal:1}),
+mk(17,"Теплица, сезонная работа","Green Farm","Seosin-myeon","Подработка",12000,"час","ru","Русский Telegram",4,37.17,126.65,"Работа в теплице, 12 000 вон/час, транспорт от станции.",{bus:1}),
+mk(18,"Магазин 24ч, ночь (Намян)","GS25 Namyang","Namyang-eup","Ночная смена",11500,"час","ko","Корейский сайт",0,37.205,126.815,"남양 편의점 야간 알바 시급 11,500원"),
+mk(19,"Курьер, посылки (Сувон)","Quick Parcel","Suwon","Подработка",19000,"час","en","Добавлено пользователем",2,37.263,127.029,"Parcel courier, 19,000 KRW/hr, own scooter required."),
+mk(20,"Автомойка (Бондам)","Car Spa","Bongdam-eup","Полная",2400000,"месяц","ko","Корейский сайт",6,37.215,126.945,"봉담 세차장 정규직 월급 2,400,000원 식사 제공",{meal:1})
+);
+try{JSON.parse(localStorage.getItem("kjr_added")||"[]").forEach(j=>JOBS.push(j))}catch(e){}
+const $=id=>document.getElementById(id);
+let center="Хвасон",saved=new Set(),hidden=new Set(),onlySaved=false,ko=false;
+try{saved=new Set(JSON.parse(localStorage.getItem("kjr_saved")||"[]"))}catch(e){}
+const km=(a,b,c,d)=>{const r=x=>x*Math.PI/180,h=Math.sin(r(c-a)/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(r(d-b)/2)**2;return 12742*Math.asin(Math.sqrt(h))};
+const fmt=j=>j.pay.toLocaleString("ko-KR")+" ₩/"+j.u;
+const flag={ko:"🇰🇷",ru:"🇷🇺",en:"🇬🇧"};
+$("reg").innerHTML='<option value="">Весь регион</option>'+Object.keys(REG).map(r=>`<option>${r}</option>`).join("");
+const proj=(lat,lng)=>[(lng-125.9)*45.5+60,(38.7-lat)*56+20];
+const KR=[[126.68,37.78],[127.5,38.3],[128.37,38.62],[128.6,38.2],[128.95,37.75],[129.2,37.2],[129.4,36.6],[129.5,36.0],[129.45,35.55],[129.3,35.2],[128.7,34.95],[128.0,34.9],[127.5,34.75],[127.2,34.4],[126.5,34.3],[126.3,34.6],[126.3,35.0],[126.5,35.5],[126.6,36.0],[126.5,36.6],[126.7,37.0],[126.6,37.3],[126.4,37.7]];
+const JJ=[[126.15,33.45],[126.4,33.55],[126.95,33.52],[126.9,33.25],[126.5,33.2],[126.2,33.3]];
+const path=a=>"M"+a.map(p=>proj(p[1],p[0]).map(n=>n.toFixed(1)).join(" ")).join("L")+"Z";
+let vb=[0,0,300,360],LAST=[],moved=0,pd=0;const P=new Map();
+const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+const setVB=()=>$("map").setAttribute("viewBox",vb.join(" "));
+function drawMap(L){LAST=L;const k=vb[2]/300;
+let s=`<path d="${path(KR)}" fill="var(--land)" stroke="var(--line)" stroke-width="${1.6*k}" stroke-linejoin="round"/><path d="${path(JJ)}" fill="var(--land)" stroke="var(--line)" stroke-width="${1.6*k}"/>`;
+for(const[n,[a,b]]of Object.entries(REG)){const[x,y]=proj(a,b);s+=`<text x="${x+6*k}" y="${y+3*k}" font-size="${9*k}" fill="var(--mu)">${n}</text>`}
+const[cx,cy]=proj(...REG[center]);s+=`<circle cx="${cx}" cy="${cy}" r="${14*k}" fill="none" stroke="var(--ac)" stroke-width="${1.5*k}" stroke-dasharray="${3*k} ${3*k}"/>`;
+L.forEach(j=>{const[x,y]=proj(j.lat,j.lng);s+=`<g class="pin" data-id="${j.id}"><circle cx="${x}" cy="${y}" r="${15*k}" fill="transparent"/><circle cx="${x}" cy="${y}" r="${8*k}" fill="var(--ac)" stroke="#fff" stroke-width="${2*k}"/></g>`});
+$("map").innerHTML=s}
+function zoom(f,cx,cy){const w=cl(vb[2]/f,25,300),h=w*1.2;vb=[cl(cx-(cx-vb[0])*w/vb[2],0,300-w),cl(cy-(cy-vb[1])*h/vb[3],0,360-h),w,h];setVB();drawMap(LAST)}
+function focusC(){const[cx,cy]=proj(...REG[center]),w=70,h=84;vb=[cl(cx-w/2,0,300-w),cl(cy-h/2,0,360-h),w,h];setVB()}
+function hourly(j){return j.u=="час"?j.pay:j.u=="день"?j.pay/8:j.pay/209}
+function filt(){const q=$("q").value.trim().toLowerCase(),mn=+$("min").value||0,mx=+$("max").value||1e9,rad=+$("rad").value;
+return JOBS.filter(j=>{if(hidden.has(j.id))return 0;if(onlySaved&&!saved.has(j.id))return 0;
+if(q&&!(j.t+j.c+j.o+j.ru+j.tp).toLowerCase().includes(q))return 0;
+if($("reg").value&&j.r!=$("reg").value)return 0;if($("typ").value&&j.tp!=$("typ").value)return 0;
+if($("lng").value&&j.l!=$("lng").value)return 0;if($("vis").value&&!j.v.includes($("vis").value))return 0;
+if($("dat").value&&j.age>+$("dat").value)return 0;const h=hourly(j);if(h<mn||h>mx)return 0;
+if(rad&&km(...REG[center],j.lat,j.lng)>rad)return 0;return 1}).sort((a,b)=>a.age-b.age)}
+function render(){const L=filt();$("count").textContent=`Найдено: ${L.length} · центр: ${center}`;
+$("list").innerHTML=L.map(j=>`<div class="card" data-id="${j.id}"><h3>${flag[j.l]} ${j.t}</h3><div class="pay">${fmt(j)}</div><div class="mu">${j.c} · ${j.r}, ${j.d} · ${j.age?j.age+" дн. назад":"сегодня"}</div><span class="tag">${j.tp}</span><span class="tag">${j.src}</span>${j.demo?'<span class="tag">демо</span>':""}${j.house?'<span class="tag">🏠 жильё</span>':""}${j.meal?'<span class="tag">🍚 питание</span>':""}${j.bus?'<span class="tag">🚌 транспорт</span>':""}${saved.has(j.id)?'<span class="tag">⭐</span>':""}</div>`).join("")||'<p class="mu">Ничего не найдено. Ослабьте фильтры.</p>';
+let s='<path d="M100 30 L190 25 L235 90 L250 200 L215 290 L140 335 L70 300 L50 200 L70 100Z" fill="none" stroke="var(--br)" stroke-width="2"/>';
+for(const[n,[a,b]]of Object.entries(REG)){const[x,y]=proj(a,b);s+=`<text x="${x+6}" y="${y+3}" font-size="9" fill="var(--mu)">${n}</text>`}
+L.forEach(j=>{const[x,y]=proj(j.lat,j.lng);s+=`<g class="pin" data-id="${j.id}"><circle cx="${x}" cy="${y}" r="9" fill="var(--ac)" stroke="#fff" stroke-width="2"/><text x="${x}" y="${y+3}" font-size="8" fill="#fff" text-anchor="middle">${flag[j.l]?"●":""}</text></g>`});
+drawMap(L)}
+function open_(id){const j=JOBS.find(x=>x.id==id);let mode="ru";const dlg=$("dlg");
+const draw=()=>{dlg.innerHTML=`<h3 style="margin:0">${flag[j.l]} ${j.t}</h3><div class="pay">${fmt(j)}</div><div class="mu">${j.c} · ${j.r}, ${j.d}<br>Источник: ${j.src} · ${j.age?j.age+" дн. назад":"сегодня"}</div>
+<div>${j.v.map(v=>`<span class="tag">${v}</span>`).join("")}<span class="tag">${j.tp}</span></div>
+<div class="tabs"><button data-m="ru" class="${mode=="ru"?"on":""}">Перевод</button><button data-m="o" class="${mode=="o"?"on":""}">원문 / оригинал</button></div>
+<div class="orig">${mode=="ru"?j.ru:j.o}</div>
+<div class="mu">Контакты скрыты. Открываются только на сайте-источнике.</div>
+<div class="warn">Проверьте работодателя и визу (${j.v.join(", ")}).</div>
+<div class="row"><button id="sv">${saved.has(j.id)?"★ Убрать":"☆ Сохранить"}</button><button id="hd">Скрыть</button>
+<button id="rt" class="p">Маршрут (Kakao)</button><button id="rp">Пожаловаться</button><button id="cl">Закрыть</button></div>`;
+dlg.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{mode=b.dataset.m;draw()});
+$("sv").onclick=()=>{saved.has(j.id)?saved.delete(j.id):saved.add(j.id);try{localStorage.setItem("kjr_saved",JSON.stringify([...saved]))}catch(e){}draw();render()};
+$("hd").onclick=()=>{hidden.add(j.id);dlg.close();render()};
+$("rt").onclick=()=>window.open(`https://map.kakao.com/link/to/${encodeURIComponent(j.t)},${j.lat},${j.lng}`,"_blank","noopener");
+$("rp").onclick=()=>alert("Жалоба отправлена (демо): мошенничество / не актуально.");
+$("cl").onclick=()=>dlg.close()};
+draw();dlg.showModal()}
+$("list").onclick=e=>{const c=e.target.closest(".card");if(c)open_(c.dataset.id)};
+$("map").onclick=e=>{if(moved>8)return;const c=e.target.closest(".pin");if(c)open_(c.dataset.id)};
+document.querySelectorAll("select,input").forEach(el=>el.addEventListener("input",render));
+$("reg").addEventListener("input",()=>{if($("reg").value)center=$("reg").value;$("geo").textContent="📍 Центр: "+center;render()});
+$("geo").onclick=()=>{const k=Object.keys(REG);center=k[(k.indexOf(center)+1)%k.length];$("geo").textContent="📍 Центр: "+center;render()};
+$("onlysaved").onclick=()=>{onlySaved=!onlySaved;$("onlysaved").classList.toggle("p",onlySaved);render()};
+$("theme").onclick=()=>{const r=document.documentElement,d=r.dataset.theme=="dark"||(!r.dataset.theme&&matchMedia("(prefers-color-scheme:dark)").matches);r.dataset.theme=d?"light":"dark"};
+$("lang").onclick=()=>{ko=!ko;$("q").placeholder=ko?"택배, 알바, 공장, English teacher…":"курьер, 알바, фабрика, English teacher…"};
+$("add").onclick=()=>{$("ptxt").value="";$("dlg2").showModal()};
+$("pcl").onclick=()=>$("dlg2").close();
+const mp=$("map");
+const svgPt=e=>{const r=mp.getBoundingClientRect();return[vb[0]+(e.clientX-r.left)/r.width*vb[2],vb[1]+(e.clientY-r.top)/r.height*vb[3]]};
+mp.addEventListener("pointerdown",e=>{P.set(e.pointerId,[e.clientX,e.clientY]);moved=0;pd=0});
+mp.addEventListener("pointermove",e=>{if(!P.has(e.pointerId))return;const o=P.get(e.pointerId),r=mp.getBoundingClientRect();
+if(P.size==1){const dx=e.clientX-o[0],dy=e.clientY-o[1];moved+=Math.abs(dx)+Math.abs(dy);vb[0]=cl(vb[0]-dx/r.width*vb[2],0,300-vb[2]);vb[1]=cl(vb[1]-dy/r.height*vb[3],0,360-vb[3]);setVB()}
+P.set(e.pointerId,[e.clientX,e.clientY]);
+if(P.size==2){const[a,b]=[...P.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd){moved+=9;zoom(d/pd,...svgPt({clientX:(a[0]+b[0])/2,clientY:(a[1]+b[1])/2}))}pd=d}});
+const up=e=>{P.delete(e.pointerId);pd=0};
+mp.addEventListener("pointerup",up);mp.addEventListener("pointercancel",up);
+mp.addEventListener("wheel",e=>{e.preventDefault();zoom(e.deltaY<0?1.2:1/1.2,...svgPt(e))},{passive:false});
+$("zi").onclick=()=>zoom(1.5,vb[0]+vb[2]/2,vb[1]+vb[3]/2);
+$("zo").onclick=()=>zoom(1/1.5,vb[0]+vb[2]/2,vb[1]+vb[3]/2);
+$("zr").onclick=()=>{if(vb[2]>=299)focusC();else vb=[0,0,300,360];setVB();drawMap(LAST)};
+focusC();
+$("pok").onclick=()=>{let t=$("ptxt").value.trim();if(!t)return;
+t=t.replace(/\+?\d[\d\s-]{8,}\d/g,"[телефон скрыт]");
+const l=/[가-힣]/.test(t)?"ko":/[а-яё]/i.test(t)?"ru":"en";
+const m=t.match(/(\d[\d\s,.]*\d)\s*(?:вон|원|₩|krw|won)/i);let pay=m?parseInt(m[1].replace(/[\s,.]/g,"")):0;
+const u=/час|시급|hour|\/hr/i.test(t)?"час":/день|일당|day/i.test(t)?"день":"месяц";
+const rg=Object.keys(REG).find(r=>t.includes(r))||center;const[a,b]=REG[rg];
+const id=Date.now();const j={id,t:t.split("\n")[0].slice(0,60),c:"—",r:rg,d:"",tp:"Подработка",pay,u,l,v:["F-4"],src:"Добавлено пользователем",age:0,lat:a+(Math.random()-.5)*.1,lng:b+(Math.random()-.5)*.1,o:t,ru:t+(l=="ko"?"\n\n(перевод подключается на бэкенде через DeepL)":"")};
+JOBS.push(j);try{const x=JSON.parse(localStorage.getItem("kjr_added")||"[]");x.push(j);localStorage.setItem("kjr_added",JSON.stringify(x))}catch(e){}
+$("dlg2").close();render()};
+const API="PASTE_RENDER_URL_HERE";
+async function loadRemote(){if(!API||API.startsWith("PASTE"))return;
+try{const r=await fetch(API+"/jobs?limit=100");const d=await r.json();if(!Array.isArray(d)||!d.length)return;
+let add=[];try{add=JSON.parse(localStorage.getItem("kjr_added")||"[]")}catch(e){}
+JOBS.length=0;d.forEach(j=>{const g=REG[j.r]||REG["Хвасон"];if(j.lat==null){j.lat=g[0]+(Math.random()-.5)*.08;j.lng=g[1]+(Math.random()-.5)*.08}JOBS.push(j)});
+add.forEach(j=>JOBS.push(j));render()}catch(e){}}
+loadRemote();
+render();
+</script>
+</body>
+</html>
